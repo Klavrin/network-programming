@@ -2,22 +2,34 @@ import client.ConsoleClient;
 import java.io.IOException;
 import server.ServerApp;
 
-/**
- * Command line entry point: only reads the arguments and starts the right role.
- */
 public class Main {
+
   public static void main(String[] args) throws IOException {
+    // check if the arguments were provided
     if (args.length == 0) {
       usage();
       return;
     }
+
     String role = args[0];
+
     if (role.equals("server") && (args.length == 2 || args.length == 3)) {
       int port = number(args[1]);
-      int workers = args.length == 3 ? number(args[2]) : Runtime.getRuntime().availableProcessors();
+      // if there's a third arg, use it as the nr of workers
+      int workers =
+        args.length == 3
+          ? number(args[2])
+          : Runtime.getRuntime().availableProcessors();
+
       ServerApp.run(port, workers);
-    } else if ((role.equals("client") || role.equals("provider")) && args.length == 3) {
-      new ConsoleClient(args[1], number(args[2]), role.equals("provider")).run();
+    } else if (
+      (role.equals("client") || role.equals("provider")) && args.length == 3
+    ) {
+      new ConsoleClient(
+        args[1],
+        number(args[2]),
+        role.equals("provider")
+      ).run();
     } else {
       usage();
     }

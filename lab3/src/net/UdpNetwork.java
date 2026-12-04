@@ -25,7 +25,7 @@ import java.util.Arrays;
  */
 public class UdpNetwork implements Network {
     public static final String GROUP = "239.255.42.99"; // multicast address (239.x.x.x = private use, stays in the LAN)
-    private static final int BUFFER_SIZE = 4096;         // bigger than the 2048 limit, so too-long datagrams are seen whole
+    private static final int BUFFER_SIZE = 4096;         // bigger than the 3000-byte limit, so too-long datagrams are seen whole
 
     private final int port;
     private final NetworkInterface nif;

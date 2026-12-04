@@ -2,3 +2,8 @@ numbers.txt
 parts/
 java/out/
 .sim-usb/
+lab2/out/
+lab3/out/
+lab3/logs/
+lab2-simple/out/
+__pycache__/

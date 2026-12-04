@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets;
  */
 public record Message(Type type, String peerId, String name, String payload) {
     public static final int MAX_TEXT = 500;      // characters in one chat message
-    public static final int MAX_DATAGRAM = 2048; // bytes in one datagram (header + text)
+    public static final int MAX_DATAGRAM = 3000; // bytes: 500 characters can be 2000 UTF-8 bytes, ~2750 once encrypted + Base64
     public static final int MAX_NAME = 20;
     private static final String MAGIC = "LANCHAT1";
 
