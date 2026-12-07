@@ -43,16 +43,18 @@ def order(client, items):
     """Takes the products at once and queues the order, or refuses it. Returns the answer for the client."""
     global last_order_id
     missing = []
-    with (
-        lock
-    ):  # check AND take under one lock: two clients cannot both get the last croissant
+
+    with lock:
+        # check the stock
         for i in range(3):
             if items[i] > stock[i]:
                 missing.append(f"{products.NAMES[i]}: only {stock[i]} left")
+
         if not missing:
             for i in range(3):
                 stock[i] -= items[i]
             last_order_id += 1
+
             order_id = last_order_id
 
     if missing:
@@ -61,12 +63,12 @@ def order(client, items):
         return "REFUSED " + reason
 
     new_order = Order(order_id, client, items)
-    client.orders = [
-        o for o in client.orders if not o.is_finished()
-    ]  # forget old orders
-    client.orders.append(
-        new_order
-    )  # remembered, so it can be cancelled if the client leaves
+
+    # remove old orders
+    client.orders = [o for o in client.orders if not o.is_finished()]
+    # remembered, so it can be cancelled if the client leaves
+    client.orders.append(new_order)
+
     order_queue.put(new_order)  # a free worker will take it
     log.log(
         client.endpoint,
@@ -80,16 +82,22 @@ def order(client, items):
 def alert_if_low(items):
     """After an order: tell the provider about every ordered product that is now below LOW_STOCK."""
     for i in range(3):
+        # ignore products that haven't been ordered
         if items[i] == 0:
             continue
+
         with lock:
             left = stock[i]
             if left >= LOW_STOCK:
                 continue
+
+            # find out who the provider is
             target = provider
             if target is None:
                 pending_alert[i] = True  # sent when a provider connects
+
         name = products.NAMES[i]
+
         if target is None:
             log.log("server", f"low stock of {name}, no provider connected: alert kept")
         else:
@@ -109,6 +117,7 @@ def become_provider(client):
         if provider is not None and provider is not client:
             raise ValueError("a provider is already connected")
 
+        # the client becomes the provider
         provider = client
 
         for i in range(3):

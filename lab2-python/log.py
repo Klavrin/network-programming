@@ -3,10 +3,12 @@
 import threading
 from datetime import datetime
 
-_lock = threading.Lock()  # several threads log at the same time: one whole line at a time
+# cream un lock ca toate thread-urile sa-l imparteasca
+_lock = threading.Lock()
 
 
 def log(who, text):
-    time = datetime.now().strftime("%H:%M:%S.%f")[:-3]  # 14:02:58.812
+    time = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+    # mutex
     with _lock:
         print(f"{time} [{who}] {text}", flush=True)

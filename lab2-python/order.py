@@ -31,16 +31,17 @@ class Order:
             end = time.monotonic() + self.seconds
 
             while self.state == "PREPARING":
-                left = end - time.monotonic()
-                if left <= 0:
+                sec_left = end - time.monotonic()
+
+                if sec_left <= 0:
                     self.state = "READY"
                     return True
-                self.condition.wait(
-                    left
-                )  # cancel() wakes us up early with notify_all()
 
-            return False  # the state became CANCELLED
+                self.condition.wait(sec_left)
 
+            return False  # cancelled
+
+    # stop the wait
     def cancel(self):
         """Returns True only the first time, and only if the order was not READY yet."""
         with self.condition:

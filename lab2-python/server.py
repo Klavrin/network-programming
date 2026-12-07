@@ -28,9 +28,12 @@ def main():
         Worker(i).start()
 
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # restart at once on the same port
-    server_socket.bind(("0.0.0.0", port))  # 0.0.0.0 = all network interfaces, so other computers can connect too
+    # restart at once on the same port
+    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    # 0.0.0.0 = all network interfaces, so other computers can connect too
+    server_socket.bind(("0.0.0.0", port))
     server_socket.listen(50)
+
     print(f"Coffee shop server listening on 0.0.0.0:{port} with {workers} workers")
     print("Start stock: " + shop.menu())
     print("Other computers can connect to:")
