@@ -21,6 +21,10 @@ def command_loop():
             return
         elif line == "/users":
             chat.show_users()
+        if line.startswith("/me "):
+            parts = line.split()
+            msg = " ".join(parts[1:])
+            chat.send_self(msg)
         elif line.startswith("/msg "):
             parts = line.split(None, 2)  # "/msg", name, rest of the line
             if len(parts) < 3:

@@ -1,10 +1,4 @@
-"""
-The shop's shared data and rules: stock, orders, the provider, deliveries and alerts.
-
-Several threads use this data at the same time, so it is protected by ONE lock: "lock".
-The queue is the exception: queue.Queue is thread-safe by itself.
-"""
-
+import os
 import queue
 import random
 import threading
@@ -13,25 +7,51 @@ import log
 import products
 from order import Order
 
-LOW_STOCK = 5  # below this, the provider gets an ALERT
+LOW_STOCK = 5
+STOCK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stock.txt")
 
 lock = threading.Lock()  # protects the 4 variables below
-stock = [0, 0, 0]  # how many of each product we have
+stock = [0, 0, 0]
+pending_alert = [False, False, False]  # remember the alerts for the provider
 last_order_id = 0
-provider = None  # the ClientThread that said PROVIDER
-pending_alert = [False, False, False]  # alerts kept while no provider is connected
+provider = None  # ClientThread that is provider
 
 order_queue = queue.Queue()  # orders waiting for a worker (FIFO)
 
 
 def fill_stock():
-    """At start: a random amount from 10 to 50 of each product."""
-    for i in range(3):
-        stock[i] = random.randint(10, 50)
+    # reuse the saved stock if the file is good, otherwise start with random amounts
+    saved = load_stock()
+
+    if saved is not None:
+        stock[:] = saved
+    else:
+        for i in range(3):
+            stock[i] = random.randint(10, 50)
+        log.log("server", "no usable stock.txt, starting with random stock")
+        save_stock()
+
+
+def load_stock():
+    try:
+        with open(STOCK_FILE) as f:
+            numbers = [int(n) for n in f.read().split()]
+    except (OSError, ValueError):
+        return None
+
+    if len(numbers) != 3 or min(numbers) < 0:
+        return None
+    return numbers
+
+
+def save_stock():
+    temp = STOCK_FILE + ".tmp"
+    with open(temp, "w") as f:
+        f.write(" ".join(str(n) for n in stock))
+    os.replace(temp, STOCK_FILE)
 
 
 def menu():
-    """ "coffee(4s)=28 tea(3s)=22 croissant(2s)=16" """
     with lock:
         return f"coffee(4s)={stock[0]} tea(3s)={stock[1]} croissant(2s)={stock[2]}"
 
@@ -40,7 +60,6 @@ def menu():
 
 
 def order(client, items):
-    """Takes the products at once and queues the order, or refuses it. Returns the answer for the client."""
     global last_order_id
     missing = []
 
@@ -53,6 +72,7 @@ def order(client, items):
         if not missing:
             for i in range(3):
                 stock[i] -= items[i]
+            save_stock()
             last_order_id += 1
 
             order_id = last_order_id
@@ -80,7 +100,6 @@ def order(client, items):
 
 
 def alert_if_low(items):
-    """After an order: tell the provider about every ordered product that is now below LOW_STOCK."""
     for i in range(3):
         # ignore products that haven't been ordered
         if items[i] == 0:
@@ -109,7 +128,6 @@ def alert_if_low(items):
 
 
 def become_provider(client):
-    """Makes this client the provider and sends it the alerts it missed."""
     global provider
     alerts = []
 
@@ -136,22 +154,41 @@ def become_provider(client):
 
 
 def deliver(client, items):
-    """Only the provider may add products to the stock. Returns the answer for the client."""
     with lock:
         if provider is not client:
             raise ValueError("only the provider can deliver")
         for i in range(3):
             stock[i] += items[i]
+        save_stock()
 
     log.log(client.endpoint, f"delivery ({products.text(items)})")
     return "DELIVERED " + products.text(items)
+
+
+# ------------------------------------------------------------------ CANCEL
+
+
+def cancel_order(client, order_id):
+    for o in client.orders:
+        if o.id == order_id and o.cancel():
+            with lock:
+                for i in range(3):
+                    stock[i] += o.items[i]
+                save_stock()
+            log.log(
+                client.endpoint,
+                f"order {o.id} cancelled by client, products back in stock ({products.text(o.items)})",
+            )
+            return f"CANCELLED {o.id}"
+    raise ValueError(
+        f"order {order_id} cannot be cancelled (ready, already cancelled, or not yours)"
+    )
 
 
 # ------------------------------------------------------------------ a client is gone
 
 
 def client_left(client):
-    """Forgets the provider role and cancels all the client's orders: their products go back to the stock."""
     global provider
     was_provider = False
 
@@ -168,6 +205,7 @@ def client_left(client):
             with lock:
                 for i in range(3):
                     stock[i] += o.items[i]
+                save_stock()
             log.log(
                 client.endpoint,
                 f"order {o.id} cancelled, products back in stock ({products.text(o.items)})",

@@ -1,8 +1,3 @@
-"""
-A worker thread: takes the oldest order from the queue, prepares it, tells the client it is READY.
-The server starts one worker per CPU core.
-"""
-
 import threading
 
 import log

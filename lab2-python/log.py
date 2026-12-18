@@ -1,5 +1,3 @@
-"""The server's log: one line per event, with the time and who it is about (ip:port)."""
-
 import threading
 from datetime import datetime
 

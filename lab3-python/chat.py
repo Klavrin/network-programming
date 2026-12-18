@@ -20,6 +20,7 @@ import secrets
 import sys
 import threading
 import time
+from re import L
 
 import crypto
 import log
@@ -75,6 +76,13 @@ def send_one(endpoint, type, payload=""):
     data = message.encode(type, my_id, my_name, payload)
     network.send(data, endpoint)
     log.write("SENT", endpoint, type, len(data))
+
+
+def send_self(text):
+    if text == "" or text == None:
+        show("No text")
+    else:
+        send_one(my_endpoint, "PRIVATE", crypto.encrypt(key, text, my_name))
 
 
 # ---------------------------------------------------------------- joining and leaving
@@ -191,6 +199,8 @@ def process(type, peer_id, name, payload, text, sender):
             show(
                 f"[general] {name}: {payload}"
             )  # our own general message, back from the group: shown once
+        elif type == "PRIVATE":
+            show(f"[to self]: {crypto.decrypt(key, payload, my_name)}")
         return  # everything else that we sent ourselves is ignored
 
     if peer_id in peers:

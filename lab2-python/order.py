@@ -1,11 +1,3 @@
-"""
-One order. A worker "prepares" it by waiting; cancel() can stop that wait at once.
-
-State: WAITING -> PREPARING -> READY, or CANCELLED (when its client disappears).
-The worker and the client's thread both use the order, so everything happens under its Condition
-(a lock that a thread can also wait on, like synchronized + wait/notifyAll in Java).
-"""
-
 import threading
 import time
 
@@ -22,7 +14,6 @@ class Order:
         self.condition = threading.Condition()
 
     def prepare(self):
-        """Called by a worker. Returns True when the order is READY, False if it was cancelled."""
         with self.condition:
             if self.state != "WAITING":
                 return False  # cancelled while it was in the queue
