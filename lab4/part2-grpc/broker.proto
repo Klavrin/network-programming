@@ -1,0 +1,43 @@
+syntax = "proto3";
+package broker;
+
+import "google/protobuf/timestamp.proto";
+
+// functions the client can call on the broker
+service Broker {
+  rpc Publish(PublishRequest) returns (PublishReply);
+  rpc Subscribe(SubscribeRequest) returns (stream Message);
+  rpc ListTopics(ListTopicsRequest) returns (ListTopicsReply);
+}
+
+// what a subscriber recieves
+message Message {
+  int64 id = 1;
+  string topic = 2;
+  string sender = 3;
+  string body = 4;
+  google.protobuf.Timestamp time = 5;
+}
+
+// the token is not a field, it travels in the metadata (gRPC's version of headers)
+message PublishRequest {
+  string topic = 1;
+  string sender = 2;
+  string body = 3;
+}
+
+message PublishReply {
+  int64 id = 1;
+}
+
+// which topic to listen to
+message SubscribeRequest {
+  string topic = 1;
+}
+
+message ListTopicsRequest {}
+
+// dictionary with count of topics
+message ListTopicsReply {
+  map<string, int64> sizes = 1;
+}
